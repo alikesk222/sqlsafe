@@ -1,4 +1,3 @@
--- Safe parameterized-style queries (no user input concatenation)
 SELECT id, username, email FROM users WHERE id = %s;
 
 SELECT product_name, price FROM products WHERE category = %s ORDER BY price ASC;
