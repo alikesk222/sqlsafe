@@ -1,0 +1,7 @@
+- id: sqlsafe
+  name: sqlsafe (SQL injection risk)
+  description: Scan staged SQL files for injection-prone patterns and block the commit on HIGH or CRITICAL findings.
+  entry: sqlsafe scan
+  language: python
+  types: [sql]
+  minimum_pre_commit_version: "2.9.0"

@@ -161,7 +161,28 @@ def _output_and_exit(
     sys.exit(0)
 
 
+def _configure_output_encoding() -> None:
+    """
+    Stop a legacy console codepage from turning cosmetic glyphs into a crash.
+
+    Windows terminals often run cp1252/cp1254, which cannot encode the box
+    drawing characters in the banner or the status icons in reports. Without
+    this, `sqlsafe --help` and even a clean scan exit non-zero with a
+    UnicodeEncodeError — which would make the pre-commit hook reject every
+    commit. Substituting an unrenderable glyph is always better than failing.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(errors="replace")
+        except (ValueError, OSError):
+            pass
+
+
 def main():
+    _configure_output_encoding()
     cli()
 
 

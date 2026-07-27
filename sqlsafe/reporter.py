@@ -30,13 +30,44 @@ RISK_COLORS = {
     "SAFE": "green",
 }
 
-RISK_ICONS = {
+_UNICODE_RISK_ICONS = {
     "CRITICAL": "🔴",
     "HIGH": "🟠",
     "MEDIUM": "🟡",
     "LOW": "🔵",
     "SAFE": "✅",
 }
+
+_ASCII_RISK_ICONS = {
+    "CRITICAL": "[!!]",
+    "HIGH": "[!]",
+    "MEDIUM": "[*]",
+    "LOW": "[-]",
+    "SAFE": "[ok]",
+}
+
+
+def _stdout_supports(text: str) -> bool:
+    """True if the current stdout encoding can represent `text`."""
+    encoding = getattr(sys.stdout, "encoding", None)
+    if not encoding:
+        return False
+    try:
+        text.encode(encoding)
+    except (LookupError, UnicodeEncodeError):
+        return False
+    return True
+
+
+# Windows consoles frequently run a legacy codepage (cp1252, cp1254, ...) that
+# cannot encode these emoji. Falling back to ASCII keeps the output readable
+# instead of mangled — see also _configure_output_encoding() in cli.py, which
+# stops any remaining unencodable character from raising.
+RISK_ICONS = (
+    _UNICODE_RISK_ICONS
+    if _stdout_supports("".join(_UNICODE_RISK_ICONS.values()))
+    else _ASCII_RISK_ICONS
+)
 
 
 def _color_label(label: str) -> str:
@@ -75,12 +106,16 @@ def print_results_rich(results: List[AnalysisResult], verbose: bool = False) -> 
             expand=False,
             padding=(0, 1),
         )
-        tbl.add_column("ID", style="dim", width=10)
-        tbl.add_column("Category", width=22)
-        tbl.add_column("Name", width=34)
-        tbl.add_column("Sev", justify="center", width=5)
-        tbl.add_column("Risk", width=12)
-        tbl.add_column("Match", width=28, overflow="fold")
+        # No fixed widths: the six columns used to sum to ~120 chars, so on an
+        # 80-column terminal rich squeezed them and truncated "CRITICAL" to
+        # "C…". Letting rich size them keeps the risk level legible, which is
+        # the whole point when this runs as a pre-commit hook.
+        tbl.add_column("ID", style="dim", no_wrap=True)
+        tbl.add_column("Category")
+        tbl.add_column("Name")
+        tbl.add_column("Sev", justify="center", no_wrap=True)
+        tbl.add_column("Risk", no_wrap=True)
+        tbl.add_column("Match", overflow="fold")
 
         for f in result.findings:
             rc = RISK_COLORS.get(f.risk_label, "white")
@@ -106,7 +141,7 @@ def print_results_rich(results: List[AnalysisResult], verbose: bool = False) -> 
                 console.print(
                     Panel(
                         panel_content,
-                        title=f"[{rc}]{f.pattern_id} — {f.name}[/{rc}]",
+                        title=f"[{rc}]{f.pattern_id} - {f.name}[/{rc}]",
                         border_style=rc,
                         expand=False,
                     )
@@ -157,7 +192,7 @@ def print_summary(results: List[AnalysisResult]) -> None:
             icon = RISK_ICONS.get(label, "")
             lines.append(f"  [{rc}]{icon} {label}: {count}[/{rc}]")
 
-    console.print(Panel("\n".join(lines), title="[bold]sqlsafe — Summary[/bold]", border_style="cyan"))
+    console.print(Panel("\n".join(lines), title="[bold]sqlsafe - Summary[/bold]", border_style="cyan"))
 
 
 def _print_summary_plain(results: List[AnalysisResult]) -> None:
