@@ -184,18 +184,25 @@ sqlsafe scan queries.sql --format json | jq '.[] | {source, score, risk_label}'
 
 ### Pre-commit Hook
 
-Add to `.pre-commit-config.yaml`:
+sqlsafe ships a [pre-commit](https://pre-commit.com) hook. Add to `.pre-commit-config.yaml`:
 
 ```yaml
 repos:
-  - repo: local
+  - repo: https://github.com/alikesk222/sqlsafe
+    rev: v1.0.0
     hooks:
       - id: sqlsafe
-        name: sqlsafe SQL injection check
-        entry: sqlsafe scan
-        language: system
-        files: \.sql$
-        args: ["--fail-on", "HIGH"]
+```
+
+Then `pre-commit install`. Every staged `.sql` file is scanned, and the commit
+is blocked on HIGH or CRITICAL findings. pre-commit builds and caches the
+environment itself — no global install needed.
+
+Tune the threshold with `args`:
+
+```yaml
+      - id: sqlsafe
+        args: ["--fail-on", "MEDIUM"]
 ```
 
 ---
